@@ -15,6 +15,12 @@ EMR / Vitals ────┘                                         |
 
 현재 `.nii/.npy/.csv` 업로드는 병원 PACS/EMR 연동 전 단계의 **MVP 입력 어댑터**입니다.
 
+<p align="center">
+  <img src="docs/demo.gif" alt="Medi-Matrix 데모 — 3D 병변 뷰어 회전, Vitals AI Risk, 전원 병원 후보 확인" width="800">
+</p>
+
+<p align="center"><sub>샘플 Case 실행 → Vitals Replay와 AI Risk → Triage(YELLOW) → 전원 병원 후보 확인까지 (공개 데모 화면)</sub></p>
+
 ## 현재 공개 배포 상태
 
 - Frontend: https://medi-matrix.vercel.app
