@@ -19,7 +19,7 @@ EMR / Vitals ────┘                                         |
   <img src="docs/demo.gif" alt="Medi-Matrix 데모 — 3D 의료영상 뷰어, Vitals Replay·AI Risk, Triage에서 전원 병원 탐색까지" width="960">
 </p>
 
-<p align="center"><sub>1/3 Brain·Lung 3D 뷰어 → 2/3 Vitals Replay·AI Risk → 3/3 Triage 근거와 전원 병원 탐색 (공개 데모 화면)</sub></p>
+<p align="center"><sub>1/3 Brain·Lung 3D 뷰어 → 2/3 Vitals Replay·AI Risk → 3/3 Triage 근거와 전원 병원 탐색 (공개 데모 화면 · 약 28초 · 1012×569)</sub></p>
 
 ## 현재 공개 배포 상태
 
