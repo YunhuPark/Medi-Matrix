@@ -558,8 +558,12 @@ input[type="range"]::-webkit-slider-thumb:hover {
 }
 
 @media (max-width: 760px) {
-  html, body {
-    overflow: auto;
+  /* 화면 높이에 가두지 않고 페이지 전체를 스크롤한다 */
+  html, body, #root {
+    width: 100%;
+    height: auto;
+    min-height: 100%;
+    overflow: visible;
   }
 
   .app-container {
@@ -593,11 +597,15 @@ input[type="range"]::-webkit-slider-thumb:hover {
   .sidebar {
     width: 100%;
     max-height: none;
+    /* 내용보다 작게 눌리면 아래 3D 영역과 글자가 겹친다 */
+    flex: 0 0 auto;
     overflow: visible;
   }
 
   .viewer-container {
-    min-height: 56vh;
+    flex: 0 0 auto;
+    height: 56vh;
+    min-height: 340px;
   }
 }
 
