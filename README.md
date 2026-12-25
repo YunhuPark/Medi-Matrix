@@ -15,9 +15,9 @@ EMR / Vitals ────┘                                         |
 
 현재 `.nii/.npy/.csv` 업로드는 병원 PACS/EMR 연동 전 단계의 **MVP 입력 어댑터**입니다.
 
-https://github.com/user-attachments/assets/41747d18-ccc8-4cc2-808c-38bfd745e15e
+<p align="center"><img src="docs/demo.webp" alt="의료영상과 생체신호를 모아 위험도를 계산하고 병원 후보를 찾는 화면" width="800"></p>
 
-<p align="center"><sub>1/3 Brain·Lung 3D 뷰어 → 2/3 Vitals Replay·AI Risk → 3/3 Triage 근거와 전원 병원 탐색 (공개 데모 화면 · 약 28초 · 1280×720)</sub></p>
+<p align="center"><sub>1/3 의료영상과 생체신호를 한 화면에 → 2/3 Vitals GRU 위험도 → 3/3 필요한 자원이 있는 병원 후보 (공개 데모 화면, 비임상 연구용)</sub></p>
 
 ## 현재 공개 배포 상태
 
