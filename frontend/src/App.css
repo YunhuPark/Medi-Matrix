@@ -567,6 +567,8 @@ input[type="range"]::-webkit-slider-thumb:hover {
   }
 
   .app-container {
+    /* 100vw는 PC 스크롤바 폭만큼 옆으로 밀린다 */
+    width: 100%;
     min-height: 100vh;
     height: auto;
     overflow: visible;
