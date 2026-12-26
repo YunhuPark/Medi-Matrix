@@ -14,6 +14,7 @@ import {
   processMedicalMaskForCase,
   uploadVitalsForCase,
 } from './api/medicalApi'
+import { pingServer, waitForServer } from './api/serverWake'
 import { getCaseWebSocketUrl } from './lib/websocketUrl'
 import { reduceRedSnapshot, type RedSnapshot } from './lib/redSnapshot'
 import { useSignedUrlRefresh } from './hooks/useSignedUrlRefresh'
@@ -140,6 +141,11 @@ function MainApp() {
     await signOut()
     toast.success('데모 세션 및 Case 상태가 초기화되었습니다.')
   }
+
+  // 버튼을 누를 때쯤 준비돼 있도록 화면을 열 때 서버를 한 번 깨워 둔다
+  useEffect(() => {
+    void pingServer()
+  }, [])
 
   useEffect(() => {
     return () => {
@@ -326,8 +332,12 @@ function MainApp() {
     setHasVitalsFile(false)
     setAppStatus('PROCESSING')
     setModality('Brain')
-    const toastId = toast.loading('샘플 Case 준비 중 · Render가 휴면 상태면 최초 실행에 시간이 걸릴 수 있습니다.')
+    const toastId = toast.loading('샘플 Case 준비 중')
     try {
+      await waitForServer(() => {
+        toast.loading('쉬고 있던 서버를 깨우는 중 · 1~2분 걸릴 수 있습니다. 준비되면 자동으로 실행됩니다.', { id: toastId })
+      })
+      toast.loading('샘플 Case 준비 중', { id: toastId })
       await ensureDemoSession()
       const demo = await bootstrapTransferDemoCase()
       const activeCaseId = applyImageResult(demo.image)
@@ -347,6 +357,7 @@ function MainApp() {
 
   const uploadMutation = useMutation({
     mutationFn: async (file: File) => {
+      await waitForServer()
       const context = await createCaseContext()
       return processMedicalMaskForCase(context.case_id, file, modality)
     },
