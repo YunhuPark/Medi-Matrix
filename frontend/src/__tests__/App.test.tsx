@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '../App';
 import { bootstrapTransferDemoCase } from '../api/medicalApi';
+import { pingServer, waitForServer } from '../api/serverWake';
 import { ensureDemoSession } from '../auth/demoSession';
 
 vi.mock('../auth/demoSession', () => ({
@@ -21,6 +22,11 @@ vi.mock('../api/medicalApi', () => ({
   getSignedUrl: vi.fn(),
   processMedicalMaskForCase: vi.fn(),
   uploadVitalsForCase: vi.fn(),
+}));
+
+vi.mock('../api/serverWake', () => ({
+  pingServer: vi.fn().mockResolvedValue(true),
+  waitForServer: vi.fn().mockResolvedValue(undefined),
 }));
 
 vi.mock('../components/viewer/ThreeViewer', () => ({
@@ -169,6 +175,24 @@ describe('App Component', () => {
     expect(screen.queryByText(/Real-Data Ready/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/실제 환자 데이터 스트리밍/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/PyTorch Inference/i)).not.toBeInTheDocument();
+  });
+
+  it('화면을 열 때 서버를 깨우고, 준비될 때까지 샘플 Case 요청을 보내지 않음', async () => {
+    let markReady = () => {};
+    vi.mocked(waitForServer).mockImplementationOnce((onWaiting) => {
+      onWaiting?.();
+      return new Promise((resolve) => { markReady = resolve; });
+    });
+    renderApp();
+    const button = await screen.findByTestId('demo-case-button');
+    expect(pingServer).toHaveBeenCalled();
+
+    fireEvent.click(button);
+    expect(await screen.findByText(/쉬고 있던 서버를 깨우는 중/)).toBeInTheDocument();
+    expect(bootstrapTransferDemoCase).not.toHaveBeenCalled();
+
+    act(() => markReady());
+    await waitFor(() => expect(bootstrapTransferDemoCase).toHaveBeenCalledTimes(1));
   });
 
   it('WebSocket 재연결 중에도 마지막 Vitals, Triage, Golden-Time 진입점을 유지함', async () => {
