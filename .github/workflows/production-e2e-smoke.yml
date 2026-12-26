@@ -32,6 +32,52 @@ jobs:
           npm ci --ignore-scripts
           npx playwright install --with-deps chromium
 
+      # Render 무료 플랜은 유휴 뒤 첫 요청에 콜드 스타트(실측 40초+)가 걸려, 그만큼
+      # E2E의 AI Risk 패널 대기(120초)가 줄어든다. Playwright를 돌리기 전에
+      # 백엔드 /health/live를 200으로 깨워 두어 E2E가 제한 시간 안에 안정적으로 돌게 한다.
+      # - health 엔드포인트는 backend/main.py에 /health/live(루트)로 정의되어 /api/v1 아래가 아니다.
+      # - 백엔드 주소는 Vercel 환경변수(VITE_API_BASE_URL/VITE_WS_BASE_URL)에만 있고
+      #   이 워크플로가 재사용할 설정이 없어 여기에 직접 둔다.
+      - name: Warm up Render backend (free plan cold start)
+        env:
+          BACKEND_HEALTH_URL: https://medi-matrix-backend-preview.onrender.com/health/live
+          WARMUP_TIMEOUT_SECONDS: "120"
+          WARMUP_ATTEMPT_TIMEOUT_SECONDS: "20"
+        run: |
+          set -u
+          started=$SECONDS
+          attempt=0
+          last_status="000"
+          deadline=$((SECONDS + WARMUP_TIMEOUT_SECONDS))
+          while [ "$SECONDS" -lt "$deadline" ]; do
+            attempt=$((attempt + 1))
+            remaining=$((deadline - SECONDS))
+            per_try=$WARMUP_ATTEMPT_TIMEOUT_SECONDS
+            if [ "$remaining" -lt "$per_try" ]; then per_try=$remaining; fi
+            body_file=$(mktemp)
+            status=$(curl -sS -o "$body_file" -w '%{http_code}' --max-time "$per_try" "$BACKEND_HEALTH_URL" 2>/dev/null) || true
+            [ -n "$status" ] || status="000"
+            last_status=$status
+            elapsed=$((SECONDS - started))
+            echo "warmup attempt ${attempt}: HTTP ${status} (${elapsed}s elapsed)"
+            if [ "$status" = "200" ] && grep -Eq '"status"[[:space:]]*:[[:space:]]*"alive"' "$body_file"; then
+              echo "BACKEND_AWAKE attempt=${attempt} http=${status} elapsed=${elapsed}s"
+              rm -f "$body_file"
+              exit 0
+            fi
+            if [ "$status" != "000" ]; then
+              echo "unexpected response (HTTP ${status}): $(head -c 200 "$body_file" 2>/dev/null || true)"
+            fi
+            rm -f "$body_file"
+            remaining=$((deadline - SECONDS))
+            if [ "$remaining" -le 0 ]; then break; fi
+            pause=3
+            if [ "$remaining" -lt "$pause" ]; then pause=$remaining; fi
+            sleep "$pause"
+          done
+          echo "::error::Render backend was not healthy within ${WARMUP_TIMEOUT_SECONDS}s: attempts=${attempt} last_http=${last_status} url=${BACKEND_HEALTH_URL}"
+          exit 1
+
       - name: Verify production Case -> AI Risk -> Transfer Brief -> Golden-Time handoff
         env:
           E2E_URL: https://medi-matrix.vercel.app
