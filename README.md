@@ -64,6 +64,7 @@ Vitals 모델은 PhysioNet / Computing in Cardiology Challenge 2019 데이터를
 - `nibabel`, `numpy`
 - Marching Cubes 기반 mesh 추출
 - `GLB` 변환 및 Three.js 렌더링
+- 업로드한 `.nii`/`.nii.gz`의 축상·관상·시상 단면 보기 ([NiiVue](https://github.com/niivue/mono), 브라우저 안에서만 읽음)
 
 현재 공개 Vision 결과는 합성 입력과 deterministic/demo inference를 사용합니다. 실제 임상 segmentation 성능을 주장하지 않습니다.
 

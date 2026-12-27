@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { Activity, Brain, Loader2, Play, Stethoscope, Upload, Wifi, WifiOff } from 'lucide-react'
 import { Toaster, toast } from 'sonner'
-import { ThreeViewer } from './components/viewer/ThreeViewer'
+import { ViewerPanel } from './components/viewer/ViewerPanel'
 import { EmergencyDashboard } from './components/dashboard/EmergencyDashboard'
 import { VitalsAiRiskCard, type VitalsAiRisk } from './components/dashboard/VitalsAiRiskCard'
 import { AuthProvider, useAuth } from './auth/AuthProvider'
@@ -87,6 +87,7 @@ function MainApp() {
   const [vitals, setVitals] = useState(DEFAULT_VITALS)
   const [hasVitalsFile, setHasVitalsFile] = useState(false)
   const [demoStarting, setDemoStarting] = useState(false)
+  const [sliceFile, setSliceFile] = useState<File | null>(null)
   const [redSnapshot, setRedSnapshot] = useState<RedSnapshot | null>(null)
   const [dashboardSnapshot, setDashboardSnapshot] = useState<RedSnapshot | null>(null)
   const [showDashboard, setShowDashboard] = useState(false)
@@ -135,6 +136,7 @@ function MainApp() {
   const handleSignOut = async () => {
     stopVitalsMonitoring(false)
     resetMedicalState()
+    setSliceFile(null)
     clearLiveContext()
     setHasVitalsFile(false)
     setConnectionStatus('idle')
@@ -329,6 +331,7 @@ function MainApp() {
     stopVitalsMonitoring(false)
     clearLiveContext()
     setDemoStarting(true)
+    setSliceFile(null)
     setHasVitalsFile(false)
     setAppStatus('PROCESSING')
     setModality('Brain')
@@ -364,12 +367,14 @@ function MainApp() {
     onMutate: () => {
       stopVitalsMonitoring(false)
       clearLiveContext()
+      setSliceFile(null)
       setHasVitalsFile(false)
       setAppStatus('PROCESSING')
       return { toastId: toast.loading(isDemoMode ? `[${modality}] 합성 3D 의료영상 처리 및 Case 생성 중...` : `[${modality}] 의료영상 처리 중...`) }
     },
-    onSuccess: (data, _variables, context) => {
+    onSuccess: (data, file, context) => {
       const activeCaseId = applyImageResult(data)
+      setSliceFile(/\.nii(\.gz)?$/i.test(file.name) ? file : null) // .npy에는 단면 방향·간격 정보가 없다
       toast.success(`Case ${activeCaseId} 영상 Context 연결 완료`, { id: context?.toastId })
     },
     onError: (error: any, _variables, context) => {
@@ -665,7 +670,7 @@ function MainApp() {
             )}
           </div>
         </aside>
-        <section className="viewer-container"><ThreeViewer onLoadFailure={handleLoadFailure} /></section>
+        <section className="viewer-container"><ViewerPanel sliceFile={sliceFile} isDemoMode={isDemoMode} onLoadFailure={handleLoadFailure} /></section>
       </main>
 
       {showDashboard && dashboardSnapshot && (
