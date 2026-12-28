@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import NiiVue from '@niivue/niivue/webgl2'
 
 const SLICE_TYPE_MULTIPLANAR = 3
+const SHOW_RENDER_NEVER = 0
 
 interface SliceViewerProps {
   file: File
@@ -19,6 +20,8 @@ export default function SliceViewer({ file }: SliceViewerProps) {
     const viewer = new NiiVue({
       backgroundColor: [0.02, 0.03, 0.06, 1],
       sliceType: SLICE_TYPE_MULTIPLANAR,
+      showRender: SHOW_RENDER_NEVER, // 빈 칸에 영상 자체의 3D가 나오면 합성 데모 3D 모델과 헷갈리고, 얼굴 윤곽도 드러난다
+      isRadiological: true, // 병원 판독 화면과 같은 방향: 환자의 오른쪽이 화면 왼쪽
       isDragDropEnabled: false, // 끌어다 놓은 파일이 Case와 무관하게 화면만 바꾸지 않게 한다
     })
     setStatus('loading')
