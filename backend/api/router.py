@@ -22,6 +22,7 @@ from services.mamba_service import mamba_simulator
 from core.auth import get_current_user, CurrentUser, decode_verified_token_exp
 from core.triage_egress import local_triage_destination
 from core.npy_budget import MAX_NPY_HEADER_BYTES, NpyHeaderError, validate_npy_budget
+from core.vitals_csv import validate_vitals_csv
 from core.rate_limit import check_rate_limit, process_mri_limiter, upload_vitals_limiter, triage_send_limiter, signed_url_limiter, websocket_limiter
 
 router = APIRouter()
@@ -120,50 +121,10 @@ async def upload_vitals(
     except Exception:
         raise HTTPException(status_code=500, detail="Internal server error")
 
-    try:
-        content_str = contents.decode('utf-8')
-    except UnicodeDecodeError:
-        raise HTTPException(status_code=400, detail="CSV file must be UTF-8 encoded.")
-
-    import csv
-    import math
-    reader = csv.DictReader(io.StringIO(content_str))
-    if not reader.fieldnames:
-        raise HTTPException(status_code=400, detail="CSV file is empty or missing headers.")
-    
-    required_headers = {'hr', 'bpSys', 'bpDia', 'resp', 'temp', 'spo2'}
-    if not required_headers.issubset(set(reader.fieldnames)):
-        raise HTTPException(status_code=400, detail="Missing required CSV headers.")
-
-    row_count = 0
-    valid_rows = []
-    for row in reader:
-        row_count += 1
-        if row_count > max_rows:
-            raise HTTPException(status_code=400, detail="CSV contains too many rows.")
-        for header in required_headers:
-            val_str = row.get(header, "")
-            if not val_str.strip():
-                raise HTTPException(status_code=400, detail=f"Empty value found for {header}.")
-            try:
-                val = float(val_str)
-                if not math.isfinite(val):
-                    raise ValueError()
-            except ValueError:
-                raise HTTPException(status_code=400, detail=f"Invalid numeric data for {header}.")
-        valid_rows.append(row)
-
-    if not valid_rows:
-        raise HTTPException(status_code=400, detail="CSV file has no data rows.")
+    csv_bytes = validate_vitals_csv(contents, max_rows=max_rows)
 
     try:
         from services.supabase_client import upload_user_vitals
-        # csv DictWriter to bytes
-        csv_buffer = io.StringIO()
-        writer = csv.DictWriter(csv_buffer, fieldnames=reader.fieldnames)
-        writer.writeheader()
-        writer.writerows(valid_rows)
-        csv_bytes = csv_buffer.getvalue().encode('utf-8')
         upload_user_vitals(current_user.user_id, csv_bytes)
     except HTTPException:
         raise
