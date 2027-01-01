@@ -38,11 +38,11 @@ from core.auth import CurrentUser, decode_verified_token_exp, get_current_user
 from core.case_context import new_case_id, validate_case_id
 from core.cors_policy import is_origin_allowed
 from core.rate_limit import check_rate_limit, upload_vitals_limiter, websocket_limiter
+from core.vitals_csv import validate_vitals_csv
 from services.case_storage import download_case_vitals, upload_case_vitals
 
 case_router = APIRouter()
 
-_REQUIRED_VITAL_HEADERS = {"hr", "bpSys", "bpDia", "resp", "temp", "spo2"}
 _MAX_VITALS_UPLOAD_SIZE = 5 * 1024 * 1024
 _MAX_VITALS_ROWS = 1000
 _YELLOW_THRESHOLD = 0.25
@@ -79,41 +79,7 @@ async def _read_limited_csv(file: UploadFile) -> bytes:
 
 
 def _validate_vitals_csv(contents: bytes) -> bytes:
-    try:
-        text = contents.decode("utf-8")
-    except UnicodeDecodeError:
-        raise HTTPException(status_code=400, detail="CSV file must be UTF-8 encoded.")
-
-    reader = csv.DictReader(io.StringIO(text))
-    if not reader.fieldnames:
-        raise HTTPException(status_code=400, detail="CSV file is empty or missing headers.")
-    if not _REQUIRED_VITAL_HEADERS.issubset(set(reader.fieldnames)):
-        raise HTTPException(status_code=400, detail="Missing required CSV headers.")
-
-    rows: list[dict[str, str]] = []
-    for index, row in enumerate(reader, start=1):
-        if index > _MAX_VITALS_ROWS:
-            raise HTTPException(status_code=400, detail="CSV contains too many rows.")
-        for header in _REQUIRED_VITAL_HEADERS:
-            raw = (row.get(header) or "").strip()
-            if not raw:
-                raise HTTPException(status_code=400, detail=f"Empty value found for {header}.")
-            try:
-                value = float(raw)
-            except ValueError:
-                raise HTTPException(status_code=400, detail=f"Invalid numeric data for {header}.")
-            if not math.isfinite(value):
-                raise HTTPException(status_code=400, detail=f"Invalid numeric data for {header}.")
-        rows.append(row)
-
-    if not rows:
-        raise HTTPException(status_code=400, detail="CSV file has no data rows.")
-
-    output = io.StringIO()
-    writer = csv.DictWriter(output, fieldnames=reader.fieldnames)
-    writer.writeheader()
-    writer.writerows(rows)
-    return output.getvalue().encode("utf-8")
+    return validate_vitals_csv(contents, max_rows=_MAX_VITALS_ROWS)
 
 
 @case_router.post("/cases/{case_id}/vitals")
